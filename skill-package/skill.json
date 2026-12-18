@@ -21,7 +21,7 @@
       "custom": {
         "endpoint": {
           "uri": "https://DEINE-ADRESSE/api/alexa_ki",
-          "sslCertificateType": "Trusted"
+          "sslCertificateType": "Wildcard"
         }
       }
     },
