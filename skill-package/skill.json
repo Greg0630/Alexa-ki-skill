@@ -1,0 +1,40 @@
+{
+  "manifest": {
+    "publishingInformation": {
+      "locales": {
+        "de-DE": {
+          "name": "KI-Modus",
+          "summary": "Fragen an die KI in Home Assistant stellen.",
+          "description": "Gibt deine Fragen an einen KI-Agenten in deinem Home Assistant weiter und liest die Antwort kurz vor. Nachfragen sind möglich.",
+          "examplePhrases": [
+            "Alexa, starte den KI-Modus"
+          ],
+          "keywords": ["KI", "Home Assistant"]
+        }
+      },
+      "isAvailableWorldwide": false,
+      "distributionCountries": ["DE"],
+      "testingInstructions": "Privater Skill für das eigene Home Assistant.",
+      "category": "KNOWLEDGE_AND_TRIVIA"
+    },
+    "apis": {
+      "custom": {
+        "endpoint": {
+          "uri": "https://DEINE-ADRESSE/api/alexa_ki",
+          "sslCertificateType": "Trusted"
+        }
+      }
+    },
+    "privacyAndCompliance": {
+      "allowsPurchases": false,
+      "usesPersonalInfo": false,
+      "isChildDirected": false,
+      "isExportCompliant": true,
+      "containsAds": false,
+      "locales": {
+        "de-DE": {}
+      }
+    }
+  },
+  "manifestVersion": "1.0"
+}

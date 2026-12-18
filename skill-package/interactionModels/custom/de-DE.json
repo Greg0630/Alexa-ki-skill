@@ -1,0 +1,63 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "k. i. modus",
+      "intents": [
+        {
+          "name": "FrageIntent",
+          "slots": [
+            {
+              "name": "frage",
+              "type": "FREITEXT"
+            }
+          ],
+          "samples": [
+            "{frage}"
+          ]
+        },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] }
+      ],
+      "types": [
+        {
+          "name": "FREITEXT",
+          "values": [
+            { "name": { "value": "wie hoch ist die zugspitze" } },
+            { "name": { "value": "was ist der unterschied zwischen einem virus und einem bakterium" } },
+            { "name": { "value": "warum ist der himmel blau" } },
+            { "name": { "value": "wer hat die glühbirne erfunden" } },
+            { "name": { "value": "erklär mir das ausführlich" } },
+            { "name": { "value": "und wie lange braucht man zu fuß hoch" } },
+            { "name": { "value": "wie viele einwohner hat berlin" } },
+            { "name": { "value": "wann wurde die mauer gebaut" } },
+            { "name": { "value": "kannst du mir ein rezept für pfannkuchen geben" } },
+            { "name": { "value": "übersetze guten morgen ins französische" } },
+            { "name": { "value": "nenn mir drei ideen für ein geschenk zum geburtstag" } },
+            { "name": { "value": "rechne siebzehn mal dreiundzwanzig" } },
+            { "name": { "value": "wieso" } },
+            { "name": { "value": "genauer bitte" } },
+            { "name": { "value": "noch eine frage" } },
+            { "name": { "value": "danke" } },
+            { "name": { "value": "das reicht" } },
+            { "name": { "value": "was bedeutet das wort nachhaltig" } },
+            { "name": { "value": "gib mir einen tipp gegen schluckauf" } },
+            { "name": { "value": "welcher planet ist der größte im sonnensystem" } },
+            { "name": { "value": "erzähl mir einen witz" } },
+            { "name": { "value": "wie funktioniert eine wärmepumpe" } },
+            { "name": { "value": "ist eine tomate obst oder gemüse" } },
+            { "name": { "value": "fass das kurz zusammen" } },
+            { "name": { "value": "mein kind fragt warum wir schlafen müssen" } },
+            { "name": { "value": "wie lange muss ein ei kochen damit es weich ist" } },
+            { "name": { "value": "was kann ich heute abend kochen mit kartoffeln und spinat" } },
+            { "name": { "value": "schreib einen kurzen spruch für eine geburtstagskarte" } },
+            { "name": { "value": "hauptstadt von australien" } },
+            { "name": { "value": "und davor" } }
+          ]
+        }
+      ]
+    }
+  }
+}

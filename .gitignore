@@ -8,3 +8,10 @@ secrets.*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Lokale Daten von ask-cli
+.ask/
+
+# Python
+__pycache__/
+.pytest_cache/

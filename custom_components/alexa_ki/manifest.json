@@ -1,0 +1,14 @@
+{
+  "domain": "alexa_ki",
+  "name": "Alexa KI",
+  "codeowners": ["@greg0630"],
+  "config_flow": true,
+  "dependencies": ["http", "conversation"],
+  "documentation": "https://github.com/greg0630/alexa-ki-skill",
+  "integration_type": "service",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/greg0630/alexa-ki-skill/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

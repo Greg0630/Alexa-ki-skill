@@ -1,1 +1,29 @@
-# repo-vorlage
+# Alexa KI
+
+„Alexa, starte den KI-Modus“: Alexa antwortet „O.k.“, danach gehen Fragen und Nachfragen an einen KI-Agenten in Home Assistant. Die Antworten sind kurz und werden vorgelesen.
+
+## So funktioniert es
+
+```
+Echo → Amazon → https://<deine-adresse>/api/alexa_ki → Integration „Alexa KI“ → KI-Agent in HA
+```
+
+- Die Integration läuft in Home Assistant. Du brauchst weder AWS noch einen Token.
+- Jede Anfrage wird geprüft: Amazons Signatur, Zertifikat, Zeitstempel und Skill-ID. Alles andere wird abgelehnt.
+- Nachfragen: Die Gesprächs-ID wird in der Alexa-Sitzung mitgegeben. Jeder neue Start beginnt ein neues Gespräch.
+- Länge: Der Agent zielt auf ca. 250 Zeichen, mit „ausführlich“ auf ca. 500 Zeichen. Die Integration kürzt zur Sicherheit hart bei 350 bzw. 650 Zeichen, möglichst am Satzende.
+- Ende: bei Stille, „Stopp“, „Danke“ oder „Tschüss“.
+
+## Einrichtung (geht am Handy)
+
+1. **Integration installieren:** Marketplace (HACS) → Benutzerdefinierte Repositories → `greg0630/alexa-ki-skill`, Typ Integration → herunterladen → Home Assistant neu starten.
+2. **Skill anlegen:** Die Dateien in `skill-package/` (Sprachmodell `de-DE`, Aufrufname „k. i. modus“) werden mit `ask-cli` eingespielt. Als Endpunkt wird `https://<deine-adresse>/api/alexa_ki` eingetragen, Zertifikatstyp „Trusted“.
+3. **Integration einrichten:** Einstellungen → Geräte & Dienste → Integration hinzufügen → „Alexa KI“. Dort die Skill-ID (`amzn1.ask.skill.…`) eintragen und den KI-Agenten wählen.
+4. **Testen:** „Alexa, starte den KI-Modus“.
+
+## Entwicklung
+
+```
+pip install pytest-homeassistant-custom-component
+pytest -o asyncio_mode=auto tests
+```
