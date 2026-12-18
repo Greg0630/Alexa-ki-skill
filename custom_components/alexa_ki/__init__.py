@@ -108,6 +108,12 @@ class AlexaKiView(HomeAssistantView):
         # Ein Zeitbudget für alles: Alexa wartet nur ca. 8 Sekunden.
         deadline = time.monotonic() + REQUEST_BUDGET
         body = await request.read()
+        _LOGGER.debug(
+            "Anfrage: %d Bytes, Zertifikat-URL %s, Signatur %s",
+            len(body),
+            request.headers.get("SignatureCertChainUrl", "-"),
+            "ja" if request.headers.get("Signature-256") else "nein",
+        )
         try:
             payload = json.loads(body)
             await self._verify(hass, data, request, body, payload, entry.data[CONF_SKILL_ID])
@@ -116,7 +122,9 @@ class AlexaKiView(HomeAssistantView):
             return web.Response(status=400)
 
         try:
-            return await self._handle(hass, entry, payload, deadline)
+            response = await self._handle(hass, entry, payload, deadline)
+            _LOGGER.debug("Antwort gesendet: %s", response.text)
+            return response
         except Exception:  # noqa: BLE001 - Alexa soll immer eine Ansage bekommen
             _LOGGER.exception("Fehler bei der Verarbeitung")
             attrs = verify.get_path(payload, "session", "attributes")

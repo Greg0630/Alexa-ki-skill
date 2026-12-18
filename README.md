@@ -17,7 +17,7 @@ Echo → Amazon → https://<deine-adresse>/api/alexa_ki → Integration „Alex
 ## Einrichtung (geht am Handy)
 
 1. **Integration installieren:** Marketplace (HACS) → Benutzerdefinierte Repositories → `greg0630/alexa-ki-skill`, Typ Integration → herunterladen → Home Assistant neu starten.
-2. **Skill anlegen:** Die Dateien in `skill-package/` (Sprachmodell `de-DE`, Aufrufname „k. i. modus“) werden mit `ask-cli` eingespielt. Als Endpunkt wird `https://<deine-adresse>/api/alexa_ki` eingetragen, Zertifikatstyp „Trusted“.
+2. **Skill anlegen:** Die Dateien in `skill-package/` (Sprachmodell `de-DE`, Aufrufname „k. i. modus“) werden mit `ask-cli` eingespielt. Als Endpunkt wird `https://<deine-adresse>/api/alexa_ki` eingetragen, Zertifikatstyp **„Wildcard“**. Cloudflare liefert ein Wildcard-Zertifikat (`*.domain`) aus; mit „Trusted“ meldet Alexa nur „Skill nicht erreichbar“, und die Anfrage kommt nie an.
 3. **Integration einrichten:** Einstellungen → Geräte & Dienste → Integration hinzufügen → „Alexa KI“. Dort die Skill-ID (`amzn1.ask.skill.…`) eintragen und den KI-Agenten wählen.
 4. **Testen:** „Alexa, starte den KI-Modus“.
 
