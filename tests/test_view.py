@@ -158,9 +158,35 @@ async def test_slow_agent_times_out():
     async def slow(*args, **kwargs):
         await asyncio.sleep(10)
 
-    with patch.object(ak, "AGENT_TIMEOUT", 0.05), patch.object(ak.conversation, "async_converse", slow):
+    with (
+        patch.object(ak, "REQUEST_BUDGET", 0.05),
+        patch.object(ak, "MIN_AGENT_TIME", 0.05),
+        patch.object(ak.conversation, "async_converse", slow),
+    ):
         _, body = await _post(_hass(), _question("hallo"))
     assert _speech(body) == "Das hat nicht geklappt, frag bitte nochmal."
+
+
+@pytest.mark.asyncio
+async def test_slow_verification_shortens_agent_time():
+    """Zertifikatsabruf und KI teilen sich ein Zeitbudget."""
+
+    async def slow_verify(*args, **kwargs):
+        await asyncio.sleep(0.25)
+
+    async def agent(*args, **kwargs):
+        await asyncio.sleep(0.2)
+        return _result("zu spät")
+
+    view = ak.AlexaKiView()
+    with (
+        patch.object(ak, "REQUEST_BUDGET", 0.3),
+        patch.object(ak, "MIN_AGENT_TIME", 0.01),
+        patch.object(ak.AlexaKiView, "_verify", slow_verify),
+        patch.object(ak.conversation, "async_converse", agent),
+    ):
+        resp = await view.post(FakeRequest(_hass(), _question("hallo")))
+    assert _speech(json.loads(resp.body)) == "Das hat nicht geklappt, frag bitte nochmal."
 
 
 @pytest.mark.asyncio

@@ -8,8 +8,11 @@ CONF_AGENT_ID = "agent_id"
 
 LANGUAGE = "de"
 
-# Alexa wartet ca. 8 Sekunden auf die Antwort. Etwas Luft für Netz und Prüfung.
-AGENT_TIMEOUT = 6.5
+# Alexa wartet ca. 8 Sekunden auf die Antwort. Gemeinsames Zeitbudget für
+# Zertifikatsabruf und KI, mit Luft für das Netz zu Amazon zurück.
+REQUEST_BUDGET = 7.0
+CERT_FETCH_TIMEOUT = 2.0
+MIN_AGENT_TIME = 1.0
 
 # Harte Obergrenzen (Zeichen). Die Anweisung des Agenten zielt auf 250 bzw. 500.
 MAX_CHARS_SHORT = 350

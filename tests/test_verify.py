@@ -86,6 +86,8 @@ def test_cert_url_ok(url):
         "https://s3.amazonaws.com/invalid.path/echo-api-cert.pem",
         "https://s3.amazonaws.com:563/echo.api/echo-api-cert.pem",
         "https://s3.amazonaws.com/echo.api/../evil/cert.pem",
+        "https://s3.amazonaws.com/echo.api/%2E%2E/fremder-bucket/x.pem",
+        "https://s3.amazonaws.com/echo.api/%2e%2e/%2e%2e/x.pem",
     ],
 )
 def test_cert_url_rejected(url):
@@ -156,3 +158,20 @@ def test_request_too_old():
 def test_request_wrong_skill():
     with pytest.raises(verify.VerificationError):
         verify.check_request(_payload(NOW, app="amzn1.ask.skill.fremd"), SKILL, NOW)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        [],
+        "text",
+        {"request": "x"},
+        {"request": {"timestamp": 12345}},
+        {"request": {"timestamp": "kein datum"}},
+        {"request": {"timestamp": NOW.strftime("%Y-%m-%dT%H:%M:%SZ")}, "context": {"System": None}},
+        {"request": {"timestamp": NOW.strftime("%Y-%m-%dT%H:%M:%SZ")}, "context": [], "session": "x"},
+    ],
+)
+def test_request_malformed_is_clean_rejection(payload):
+    with pytest.raises(verify.VerificationError):
+        verify.check_request(payload, SKILL, NOW)

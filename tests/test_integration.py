@@ -43,6 +43,14 @@ async def test_endpoint_without_signature_is_rejected(hass, hass_client_no_auth)
     assert resp.status == 400
 
 
+async def test_endpoint_malformed_body_is_400(hass, hass_client_no_auth):
+    await _setup(hass)
+    client = await hass_client_no_auth()
+    for body in ("[]", '{"request": "x"}', "kein json", '{"context": {"System": null}}'):
+        resp = await client.post(API_PATH, data=body)
+        assert resp.status == 400, body
+
+
 async def test_endpoint_answers_question(hass, hass_client_no_auth):
     await _setup(hass)
     client = await hass_client_no_auth()

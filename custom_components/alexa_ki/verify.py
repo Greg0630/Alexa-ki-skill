@@ -10,7 +10,8 @@ from __future__ import annotations
 import base64
 from datetime import datetime, timedelta, timezone
 import posixpath
-from urllib.parse import urlsplit
+from typing import Any
+from urllib.parse import unquote, urlsplit
 
 from cryptography import x509
 from cryptography.exceptions import InvalidSignature
@@ -38,7 +39,8 @@ def check_cert_url(url: str) -> None:
         raise VerificationError("Zertifikat-URL hat falschen Host")
     if parts.port not in (None, 443):
         raise VerificationError("Zertifikat-URL hat falschen Port")
-    path = posixpath.normpath(parts.path)
+    # Erst dekodieren, dann normalisieren: sonst schlüpft %2E%2E (= ..) durch.
+    path = posixpath.normpath(unquote(parts.path))
     if not path.startswith(CERT_PATH_PREFIX):
         raise VerificationError("Zertifikat-URL hat falschen Pfad")
 
@@ -88,21 +90,33 @@ def check_signature(key: rsa.RSAPublicKey, signature_b64: str, body: bytes) -> N
         raise VerificationError("Signatur ungültig") from err
 
 
-def check_request(payload: dict, skill_id: str, now: datetime) -> None:
-    """Zeitstempel (max. 150 s) und Skill-ID prüfen."""
-    request = payload.get("request") or {}
+def get_path(data: Any, *keys: str) -> Any:
+    """Verschachtelt lesen; liefert None, sobald eine Ebene kein Objekt ist."""
+    for key in keys:
+        if not isinstance(data, dict):
+            return None
+        data = data.get(key)
+    return data
+
+
+def check_request(payload: Any, skill_id: str, now: datetime) -> None:
+    """Zeitstempel (max. 150 s) und Skill-ID prüfen. Verträgt beliebig kaputte Eingaben."""
+    if not isinstance(payload, dict):
+        raise VerificationError("Anfrage ist kein Objekt")
+    raw = get_path(payload, "request", "timestamp")
+    if not isinstance(raw, str):
+        raise VerificationError("Zeitstempel fehlt")
     try:
-        stamp = datetime.fromisoformat(str(request["timestamp"]).replace("Z", "+00:00"))
-    except (KeyError, ValueError) as err:
-        raise VerificationError("Zeitstempel fehlt") from err
+        stamp = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError as err:
+        raise VerificationError("Zeitstempel ungültig") from err
     if stamp.tzinfo is None:
         stamp = stamp.replace(tzinfo=timezone.utc)
     if abs(now - stamp) > MAX_TIMESTAMP_AGE:
         raise VerificationError("Zeitstempel zu alt")
 
-    app_id = (
-        (payload.get("context") or {}).get("System", {}).get("application", {}).get("applicationId")
-        or (payload.get("session") or {}).get("application", {}).get("applicationId")
+    app_id = get_path(payload, "context", "System", "application", "applicationId") or get_path(
+        payload, "session", "application", "applicationId"
     )
     if app_id != skill_id:
         raise VerificationError("Falsche Skill-ID")

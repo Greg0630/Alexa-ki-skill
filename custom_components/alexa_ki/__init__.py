@@ -23,8 +23,8 @@ from homeassistant.helpers.intent import IntentResponseType
 
 from . import speech, verify
 from .const import (
-    AGENT_TIMEOUT,
     API_PATH,
+    CERT_FETCH_TIMEOUT,
     CONF_AGENT_ID,
     CONF_SKILL_ID,
     DOMAIN,
@@ -32,6 +32,8 @@ from .const import (
     LANGUAGE,
     MAX_CHARS_DETAIL,
     MAX_CHARS_SHORT,
+    MIN_AGENT_TIME,
+    REQUEST_BUDGET,
     SLOT_QUESTION,
     TEXT_BYE,
     TEXT_ERROR,
@@ -103,19 +105,22 @@ class AlexaKiView(HomeAssistantView):
         if entry is None:
             return web.Response(status=503)
 
+        # Ein Zeitbudget für alles: Alexa wartet nur ca. 8 Sekunden.
+        deadline = time.monotonic() + REQUEST_BUDGET
         body = await request.read()
         try:
             payload = json.loads(body)
             await self._verify(hass, data, request, body, payload, entry.data[CONF_SKILL_ID])
-        except (verify.VerificationError, ValueError) as err:
-            _LOGGER.warning("Anfrage abgelehnt: %s", err)
+        except (verify.VerificationError, ValueError, TypeError, AttributeError) as err:
+            _LOGGER.debug("Anfrage abgelehnt: %s", err)
             return web.Response(status=400)
 
         try:
-            return await self._handle(hass, entry, payload)
+            return await self._handle(hass, entry, payload, deadline)
         except Exception:  # noqa: BLE001 - Alexa soll immer eine Ansage bekommen
             _LOGGER.exception("Fehler bei der Verarbeitung")
-            return _reply(TEXT_ERROR, False, (payload.get("session") or {}).get("attributes"))
+            attrs = verify.get_path(payload, "session", "attributes")
+            return _reply(TEXT_ERROR, False, attrs if isinstance(attrs, dict) else None)
 
     async def _verify(
         self,
@@ -139,7 +144,7 @@ class AlexaKiView(HomeAssistantView):
         if url not in cache:
             session = async_get_clientsession(hass)
             try:
-                async with session.get(url, timeout=ClientTimeout(total=3)) as resp:
+                async with session.get(url, timeout=ClientTimeout(total=CERT_FETCH_TIMEOUT)) as resp:
                     resp.raise_for_status()
                     cache[url] = await resp.read()
             except (ClientError, TimeoutError) as err:
@@ -152,7 +157,7 @@ class AlexaKiView(HomeAssistantView):
         verify.check_signature(key, signature, body)
 
     async def _handle(
-        self, hass: HomeAssistant, entry: ConfigEntry, payload: dict[str, Any]
+        self, hass: HomeAssistant, entry: ConfigEntry, payload: dict[str, Any], deadline: float
     ) -> web.Response:
         req = payload.get("request") or {}
         attrs: dict[str, Any] = dict((payload.get("session") or {}).get("attributes") or {})
@@ -181,6 +186,7 @@ class AlexaKiView(HomeAssistantView):
             return _reply(TEXT_BYE, True)
 
         started = time.monotonic()
+        timeout = max(MIN_AGENT_TIME, deadline - started)
         try:
             result = await asyncio.wait_for(
                 conversation.async_converse(
@@ -191,10 +197,10 @@ class AlexaKiView(HomeAssistantView):
                     language=LANGUAGE,
                     agent_id=entry.data[CONF_AGENT_ID],
                 ),
-                AGENT_TIMEOUT,
+                timeout,
             )
         except TimeoutError:
-            _LOGGER.warning("KI zu langsam (> %s s): %s", AGENT_TIMEOUT, question)
+            _LOGGER.warning("KI zu langsam (> %.1f s): %s", timeout, question)
             return _reply(TEXT_ERROR, False, attrs)
         elapsed = time.monotonic() - started
 
