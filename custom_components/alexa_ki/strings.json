@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Alexa KI",
+        "description": "Verbindet deinen Alexa-Skill mit einem KI-Agenten in Home Assistant.",
+        "data": {
+          "skill_id": "Skill-ID",
+          "agent_id": "KI-Agent"
+        },
+        "data_description": {
+          "skill_id": "Steht in der Alexa-Developer-Konsole, beginnt mit amzn1.ask.skill.",
+          "agent_id": "Der Agent, der die Fragen beantwortet, z. B. Alexa KI."
+        }
+      }
+    },
+    "error": {
+      "invalid_skill_id": "Die Skill-ID muss mit amzn1.ask.skill. beginnen."
+    },
+    "abort": {
+      "already_configured": "Alexa KI ist schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Alexa KI",
+        "data": {
+          "skill_id": "Skill-ID",
+          "agent_id": "KI-Agent"
+        }
+      }
+    },
+    "error": {
+      "invalid_skill_id": "Die Skill-ID muss mit amzn1.ask.skill. beginnen."
+    }
+  }
+}
