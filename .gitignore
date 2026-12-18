@@ -1,0 +1,10 @@
+# Secrets & lokale Einstellungen
+.env
+.env.*
+*.local
+secrets.*
+
+# Systemdateien
+.DS_Store
+Thumbs.db
+desktop.ini
