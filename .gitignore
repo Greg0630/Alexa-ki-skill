@@ -3,6 +3,7 @@
 .env.*
 *.local
 secrets.*
+.claude/settings.local.json
 
 # Systemdateien
 .DS_Store
