@@ -15,7 +15,7 @@ Echo → Amazon → https://<deine-adresse>/api/alexa_ki → Integration „Alex
 - Ende: bei Stille, „Stopp“, „Danke“ oder „Tschüss“.
 - Direkt fragen: „Alexa, frag KI-Modus, wie hoch ist die Zugspitze.“ Danach sind Nachfragen wie gewohnt möglich.
 - „Weiter“: liest den gekürzten Rest der letzten Antwort vor. Gibt es keinen Rest, erzählt die KI weiter.
-- „Schick mir das“: schickt die letzte Frage mit ungekürzter Antwort als Benachrichtigung an ein Handy mit der HA-App. Das Handy wählst du in den Optionen der Integration.
+- „Schick mir das“: schickt die letzte Frage mit der ganzen Antwort, inklusive aller Teile nach „weiter“, als Benachrichtigung an ein Handy mit der HA-App. Das Handy wählst du in den Optionen der Integration.
 
 ## Einrichtung (geht am Handy)
 
