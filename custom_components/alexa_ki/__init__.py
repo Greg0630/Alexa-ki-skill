@@ -245,8 +245,13 @@ class AlexaKiView(HomeAssistantView):
         full = speech.shorten(speech.clean(answer), MAX_CHARS_STORED)
         limit = MAX_CHARS_DETAIL if speech.wants_detail(question) else MAX_CHARS_SHORT
         text, attrs["rest"] = speech.take(full, limit)
-        attrs["last_question"] = question
-        attrs["last_answer"] = full
+        if prompt == CONTINUE_QUESTION and attrs.get("last_answer"):
+            # Fortsetzung gehört zur selben Frage: für „schick mir das“ anhängen.
+            combined = f"{attrs['last_answer']} {full}"
+            attrs["last_answer"] = speech.shorten(combined, MAX_CHARS_STORED)
+        else:
+            attrs["last_question"] = question
+            attrs["last_answer"] = full
         _LOGGER.debug("Antwort nach %.1f s, %d Zeichen", elapsed, len(text))
         if result.conversation_id:
             attrs["conversation_id"] = result.conversation_id

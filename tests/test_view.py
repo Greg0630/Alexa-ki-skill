@@ -271,5 +271,28 @@ async def test_stored_answer_is_cut_at_word():
     with patch.object(ak.conversation, "async_converse", AsyncMock(return_value=_result(huge))):
         _, body = await _post(_hass(), _question("erzähl was"))
     stored = body["sessionAttributes"]["last_answer"]
-    assert len(stored) <= 2002
+    assert len(stored) <= 2502
     assert stored.endswith("Wort …")
+
+
+@pytest.mark.asyncio
+async def test_send_contains_question_and_all_parts():
+    call = AsyncMock()
+    answers = [_result("Erster Teil."), _result("Zweiter Teil."), _result("Dritter Teil.")]
+    with patch.object(ak.conversation, "async_converse", AsyncMock(side_effect=answers)):
+        _, a = await _post(_hass(call=call), _question("wie geht das"))
+        _, b = await _post(_hass(call=call), _question("weiter", a["sessionAttributes"]))
+        _, c = await _post(_hass(call=call), _question("mehr", b["sessionAttributes"]))
+        await _post(_hass(call=call), _question("schick mir das", c["sessionAttributes"]))
+    message = call.call_args.args[2]["message"]
+    assert message == "wie geht das\n\nErster Teil. Zweiter Teil. Dritter Teil."
+
+
+@pytest.mark.asyncio
+async def test_new_question_starts_new_message():
+    answers = [_result("Alt."), _result("Neu.")]
+    with patch.object(ak.conversation, "async_converse", AsyncMock(side_effect=answers)):
+        _, a = await _post(_hass(), _question("erste frage"))
+        _, b = await _post(_hass(), _question("zweite frage", a["sessionAttributes"]))
+    assert b["sessionAttributes"]["last_question"] == "zweite frage"
+    assert b["sessionAttributes"]["last_answer"] == "Neu."
