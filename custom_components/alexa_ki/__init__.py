@@ -17,6 +17,7 @@ from homeassistant.components import conversation
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Context, HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.http import KEY_HASS
 from homeassistant.helpers.intent import IntentResponseType
@@ -26,20 +27,29 @@ from .const import (
     API_PATH,
     CERT_FETCH_TIMEOUT,
     CONF_AGENT_ID,
+    CONF_NOTIFY,
     CONF_SKILL_ID,
+    CONTINUE_QUESTION,
     DOMAIN,
     INTENT_QUESTION,
     LANGUAGE,
     MAX_CHARS_DETAIL,
     MAX_CHARS_SHORT,
+    MAX_CHARS_STORED,
     MIN_AGENT_TIME,
+    NOTIFY_TIMEOUT,
+    NOTIFY_TITLE,
     REQUEST_BUDGET,
     SLOT_QUESTION,
     TEXT_BYE,
     TEXT_ERROR,
     TEXT_HELP,
     TEXT_LAUNCH,
+    TEXT_NO_PHONE,
     TEXT_NOT_UNDERSTOOD,
+    TEXT_NOTHING_TO_SEND,
+    TEXT_SEND_FAILED,
+    TEXT_SENT,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -89,6 +99,13 @@ def _reply(text: str | None, end: bool, attributes: dict[str, Any] | None = None
     return web.json_response(
         {"version": "1.0", "sessionAttributes": attributes or {}, "response": response}
     )
+
+
+def _forget_answer(attrs: dict[str, Any]) -> dict[str, Any]:
+    """Nach einem Fehler: „weiter“ und „schick mir das“ nicht mit der alten Antwort."""
+    for key in ("rest", "last_question", "last_answer"):
+        attrs.pop(key, None)
+    return attrs
 
 
 class AlexaKiView(HomeAssistantView):
@@ -192,14 +209,22 @@ class AlexaKiView(HomeAssistantView):
             return _reply(TEXT_NOT_UNDERSTOOD, False, attrs)
         if speech.is_goodbye(question):
             return _reply(TEXT_BYE, True)
+        if speech.is_send(question):
+            return _reply(await self._send(hass, entry, attrs), False, attrs)
+        if speech.is_continue(question) and attrs.get("rest"):
+            # Rest der letzten Antwort vorlesen, ohne die KI zu fragen.
+            text, attrs["rest"] = speech.take(attrs["rest"], MAX_CHARS_DETAIL)
+            return _reply(text, False, attrs)
 
+        # „weiter“ ohne Rest: die KI soll das Thema fortsetzen.
+        prompt = CONTINUE_QUESTION if speech.is_continue(question) else question
         started = time.monotonic()
         timeout = max(MIN_AGENT_TIME, deadline - started)
         try:
             result = await asyncio.wait_for(
                 conversation.async_converse(
                     hass,
-                    question,
+                    prompt,
                     attrs.get("conversation_id"),
                     Context(),
                     language=LANGUAGE,
@@ -208,18 +233,45 @@ class AlexaKiView(HomeAssistantView):
                 timeout,
             )
         except TimeoutError:
-            _LOGGER.warning("KI zu langsam (> %.1f s): %s", timeout, question)
-            return _reply(TEXT_ERROR, False, attrs)
+            _LOGGER.warning("KI zu langsam (> %.1f s): %s", timeout, prompt)
+            return _reply(TEXT_ERROR, False, _forget_answer(attrs))
         elapsed = time.monotonic() - started
 
         answer = result.response.speech.get("plain", {}).get("speech", "")
         if result.response.response_type == IntentResponseType.ERROR or not answer:
             _LOGGER.warning("KI-Fehler: %s", answer)
-            return _reply(TEXT_ERROR, False, attrs)
+            return _reply(TEXT_ERROR, False, _forget_answer(attrs))
 
+        full = speech.shorten(speech.clean(answer), MAX_CHARS_STORED)
         limit = MAX_CHARS_DETAIL if speech.wants_detail(question) else MAX_CHARS_SHORT
-        text = speech.shorten(speech.clean(answer), limit)
+        text, attrs["rest"] = speech.take(full, limit)
+        attrs["last_question"] = question
+        attrs["last_answer"] = full
         _LOGGER.debug("Antwort nach %.1f s, %d Zeichen", elapsed, len(text))
         if result.conversation_id:
             attrs["conversation_id"] = result.conversation_id
         return _reply(text, False, attrs)
+
+    async def _send(self, hass: HomeAssistant, entry: ConfigEntry, attrs: dict[str, Any]) -> str:
+        """Letzte Frage und ungekürzte Antwort ans Handy schicken."""
+        service = entry.data.get(CONF_NOTIFY)
+        if not service:
+            return TEXT_NO_PHONE
+        answer = attrs.get("last_answer")
+        if not answer:
+            return TEXT_NOTHING_TO_SEND
+        message = f"{attrs.get('last_question', '')}\n\n{answer}".strip()
+        try:
+            await asyncio.wait_for(
+                hass.services.async_call(
+                    "notify",
+                    service,
+                    {"title": NOTIFY_TITLE, "message": message},
+                    blocking=True,
+                ),
+                NOTIFY_TIMEOUT,
+            )
+        except (HomeAssistantError, TimeoutError) as err:
+            _LOGGER.warning("Schicken an notify.%s fehlgeschlagen: %s", service, err)
+            return TEXT_SEND_FAILED
+        return TEXT_SENT

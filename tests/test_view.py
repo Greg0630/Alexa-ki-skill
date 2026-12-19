@@ -14,7 +14,8 @@ from homeassistant.helpers.intent import IntentResponseType
 
 import custom_components.alexa_ki as ak
 from custom_components.alexa_ki import verify
-from custom_components.alexa_ki.const import CONF_AGENT_ID, CONF_SKILL_ID, DOMAIN
+from custom_components.alexa_ki.const import CONF_AGENT_ID, CONF_NOTIFY, CONF_SKILL_ID, DOMAIN
+from homeassistant.exceptions import ServiceNotFound
 
 SKILL = "amzn1.ask.skill.test"
 AGENT = "conversation.alexa_ki"
@@ -30,11 +31,15 @@ class FakeRequest:
         return self._body
 
 
-def _hass(with_entry=True):
+def _hass(with_entry=True, phone="mobile_app_pixel", call=None):
     data = {"roots": [], "certs": {}}
     if with_entry:
-        data["entry"] = SimpleNamespace(data={CONF_SKILL_ID: SKILL, CONF_AGENT_ID: AGENT})
-    return SimpleNamespace(data={DOMAIN: data})
+        entry_data = {CONF_SKILL_ID: SKILL, CONF_AGENT_ID: AGENT}
+        if phone:
+            entry_data[CONF_NOTIFY] = phone
+        data["entry"] = SimpleNamespace(data=entry_data)
+    services = SimpleNamespace(async_call=call or AsyncMock())
+    return SimpleNamespace(data={DOMAIN: data}, services=services)
 
 
 def _payload(request, attributes=None):
@@ -193,3 +198,78 @@ async def test_slow_verification_shortens_agent_time():
 async def test_session_ended_has_no_speech():
     _, body = await _post(_hass(), _payload({"type": "SessionEndedRequest"}))
     assert "outputSpeech" not in body["response"]
+
+
+LONG = "Das ist ein Satz mit etwas Inhalt. " * 30
+
+
+@pytest.mark.asyncio
+async def test_continue_reads_rest_without_agent():
+    converse = AsyncMock(return_value=_result(LONG))
+    with patch.object(ak.conversation, "async_converse", converse):
+        _, first = await _post(_hass(), _question("erzähl was"))
+        _, second = await _post(_hass(), _question("weiter", first["sessionAttributes"]))
+    assert converse.call_count == 1
+    assert _speech(second).startswith("Das ist ein Satz")
+    assert len(first["sessionAttributes"]["rest"]) > len(second["sessionAttributes"]["rest"])
+    assert second["response"]["shouldEndSession"] is False
+
+
+@pytest.mark.asyncio
+async def test_continue_without_rest_asks_agent():
+    converse = AsyncMock(return_value=_result("Noch mehr Wissen."))
+    with patch.object(ak.conversation, "async_converse", converse):
+        _, body = await _post(_hass(), _question("weiter", {"conversation_id": "c1", "rest": ""}))
+    assert converse.call_args.args[1] == "Erzähl weiter."
+    assert converse.call_args.args[2] == "c1"
+    assert _speech(body) == "Noch mehr Wissen."
+
+
+@pytest.mark.asyncio
+async def test_send_pushes_full_answer_to_phone():
+    call = AsyncMock()
+    with patch.object(ak.conversation, "async_converse", AsyncMock(return_value=_result(LONG))):
+        _, first = await _post(_hass(call=call), _question("erzähl was"))
+        _, sent = await _post(_hass(call=call), _question("schick mir das", first["sessionAttributes"]))
+    assert _speech(sent) == "Ist auf deinem Handy."
+    domain, service, data = call.call_args.args
+    assert (domain, service) == ("notify", "mobile_app_pixel")
+    assert data["message"].startswith("erzähl was\n\n")
+    assert LONG.strip() in data["message"]
+    assert sent["response"]["shouldEndSession"] is False
+
+
+@pytest.mark.asyncio
+async def test_send_without_phone_or_answer():
+    _, body = await _post(_hass(phone=None), _question("schick mir das", {"last_answer": "x"}))
+    assert _speech(body) == "Dafür ist noch kein Handy eingestellt."
+    _, body = await _post(_hass(), _question("schick mir das"))
+    assert _speech(body) == "Es gibt noch keine Antwort zum Schicken."
+
+
+@pytest.mark.asyncio
+async def test_send_failure_is_announced():
+    call = AsyncMock(side_effect=ServiceNotFound("notify", "mobile_app_pixel"))
+    _, body = await _post(_hass(call=call), _question("schick mir das", {"last_answer": "x"}))
+    assert _speech(body) == "Das Schicken hat nicht geklappt."
+    assert body["response"]["shouldEndSession"] is False
+
+
+@pytest.mark.asyncio
+async def test_error_forgets_previous_answer():
+    old = {"conversation_id": "c1", "rest": "alter Rest", "last_answer": "alt", "last_question": "a"}
+    with patch.object(
+        ak.conversation, "async_converse", AsyncMock(return_value=_result("x", error=True))
+    ):
+        _, body = await _post(_hass(), _question("neue frage", old))
+    assert body["sessionAttributes"] == {"conversation_id": "c1"}
+
+
+@pytest.mark.asyncio
+async def test_stored_answer_is_cut_at_word():
+    huge = "Wort " * 1000
+    with patch.object(ak.conversation, "async_converse", AsyncMock(return_value=_result(huge))):
+        _, body = await _post(_hass(), _question("erzähl was"))
+    stored = body["sessionAttributes"]["last_answer"]
+    assert len(stored) <= 2002
+    assert stored.endswith("Wort …")
