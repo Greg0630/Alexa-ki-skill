@@ -12,7 +12,13 @@ from homeassistant.helpers.intent import IntentResponseType
 from homeassistant.setup import async_setup_component
 
 import custom_components.alexa_ki as ak
-from custom_components.alexa_ki.const import API_PATH, CONF_AGENT_ID, CONF_SKILL_ID, DOMAIN
+from custom_components.alexa_ki.const import (
+    API_PATH,
+    CONF_AGENT_ID,
+    CONF_NOTIFY,
+    CONF_SKILL_ID,
+    DOMAIN,
+)
 
 SKILL = "amzn1.ask.skill.1234"
 AGENT = "conversation.alexa_ki"
@@ -76,7 +82,8 @@ async def test_endpoint_answers_question(hass, hass_client_no_auth):
     assert resp.status == 200
     body = await resp.json()
     assert body["response"]["outputSpeech"]["text"] == "Die Zugspitze ist 2962 Meter hoch."
-    assert body["sessionAttributes"] == {"conversation_id": "c1"}
+    assert body["sessionAttributes"]["conversation_id"] == "c1"
+    assert body["sessionAttributes"]["last_answer"] == "Die Zugspitze ist 2962 Meter hoch."
 
 
 async def test_second_entry_not_allowed(hass):
@@ -94,3 +101,25 @@ async def test_unload_returns_503(hass, hass_client_no_auth):
     client = await hass_client_no_auth()
     resp = await client.post(API_PATH, json={})
     assert resp.status == 503
+
+
+async def test_options_set_and_clear_phone(hass):
+    await _setup(hass)
+    hass.services.async_register("notify", "mobile_app_pixel", AsyncMock())
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+
+    form = await hass.config_entries.options.async_init(entry.entry_id)
+    options = form["data_schema"].schema[CONF_NOTIFY].config["options"]
+    assert {"value": "mobile_app_pixel", "label": "pixel"} in options
+    await hass.config_entries.options.async_configure(
+        form["flow_id"], {CONF_SKILL_ID: SKILL, CONF_AGENT_ID: AGENT, CONF_NOTIFY: "mobile_app_pixel"}
+    )
+    await hass.async_block_till_done()
+    assert entry.data[CONF_NOTIFY] == "mobile_app_pixel"
+
+    form = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        form["flow_id"], {CONF_SKILL_ID: SKILL, CONF_AGENT_ID: AGENT}
+    )
+    await hass.async_block_till_done()
+    assert CONF_NOTIFY not in entry.data

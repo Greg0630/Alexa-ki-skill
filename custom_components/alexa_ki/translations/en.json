@@ -6,11 +6,13 @@
         "description": "Verbindet deinen Alexa-Skill mit einem KI-Agenten in Home Assistant.",
         "data": {
           "skill_id": "Skill-ID",
-          "agent_id": "KI-Agent"
+          "agent_id": "KI-Agent",
+          "notify_service": "Handy für „Schick mir das“"
         },
         "data_description": {
           "skill_id": "Steht in der Alexa-Developer-Konsole, beginnt mit amzn1.ask.skill.",
-          "agent_id": "Der Agent, der die Fragen beantwortet, z. B. Alexa KI."
+          "agent_id": "Der Agent, der die Fragen beantwortet, z. B. Alexa KI.",
+          "notify_service": "Optional. Bekommt die letzte Antwort als Benachrichtigung der HA-App."
         }
       }
     },
@@ -27,7 +29,11 @@
         "title": "Alexa KI",
         "data": {
           "skill_id": "Skill-ID",
-          "agent_id": "KI-Agent"
+          "agent_id": "KI-Agent",
+          "notify_service": "Handy für „Schick mir das“"
+        },
+        "data_description": {
+          "notify_service": "Optional. Leer lassen, um die Funktion abzuschalten."
         }
       }
     },

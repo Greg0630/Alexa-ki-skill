@@ -13,6 +13,9 @@ Echo → Amazon → https://<deine-adresse>/api/alexa_ki → Integration „Alex
 - Nachfragen: Die Gesprächs-ID wird in der Alexa-Sitzung mitgegeben. Jeder neue Start beginnt ein neues Gespräch.
 - Länge: Der Agent zielt auf ca. 250 Zeichen, mit „ausführlich“ auf ca. 500 Zeichen. Die Integration kürzt zur Sicherheit hart bei 350 bzw. 650 Zeichen, möglichst am Satzende.
 - Ende: bei Stille, „Stopp“, „Danke“ oder „Tschüss“.
+- Direkt fragen: „Alexa, frag KI-Modus, wie hoch ist die Zugspitze.“ Danach sind Nachfragen wie gewohnt möglich.
+- „Weiter“: liest den gekürzten Rest der letzten Antwort vor. Gibt es keinen Rest, erzählt die KI weiter.
+- „Schick mir das“: schickt die letzte Frage mit ungekürzter Antwort als Benachrichtigung an ein Handy mit der HA-App. Das Handy wählst du in den Optionen der Integration.
 
 ## Einrichtung (geht am Handy)
 
