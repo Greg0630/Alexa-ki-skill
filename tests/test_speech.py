@@ -76,3 +76,10 @@ def test_take_word_cut_keeps_every_word():
     head, rest = speech.take(text, 30)
     assert head.endswith(" …")
     assert f"{head[:-2]} {rest}" == text
+
+
+def test_take_ignores_decimal_point_at_cut():
+    text = "Ein Satz mit Inhalt hier. Der Wert liegt bei 2.5 Prozent heute"
+    head, rest = speech.take(text, text.index(".5") + 1)
+    assert head == "Ein Satz mit Inhalt hier."
+    assert rest.startswith("Der Wert")

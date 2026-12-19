@@ -253,3 +253,23 @@ async def test_send_failure_is_announced():
     _, body = await _post(_hass(call=call), _question("schick mir das", {"last_answer": "x"}))
     assert _speech(body) == "Das Schicken hat nicht geklappt."
     assert body["response"]["shouldEndSession"] is False
+
+
+@pytest.mark.asyncio
+async def test_error_forgets_previous_answer():
+    old = {"conversation_id": "c1", "rest": "alter Rest", "last_answer": "alt", "last_question": "a"}
+    with patch.object(
+        ak.conversation, "async_converse", AsyncMock(return_value=_result("x", error=True))
+    ):
+        _, body = await _post(_hass(), _question("neue frage", old))
+    assert body["sessionAttributes"] == {"conversation_id": "c1"}
+
+
+@pytest.mark.asyncio
+async def test_stored_answer_is_cut_at_word():
+    huge = "Wort " * 1000
+    with patch.object(ak.conversation, "async_converse", AsyncMock(return_value=_result(huge))):
+        _, body = await _post(_hass(), _question("erzähl was"))
+    stored = body["sessionAttributes"]["last_answer"]
+    assert len(stored) <= 2002
+    assert stored.endswith("Wort …")

@@ -111,8 +111,13 @@ async def test_options_set_and_clear_phone(hass):
     form = await hass.config_entries.options.async_init(entry.entry_id)
     options = form["data_schema"].schema[CONF_NOTIFY].config["options"]
     assert {"value": "mobile_app_pixel", "label": "pixel"} in options
+    bad = await hass.config_entries.options.async_configure(
+        form["flow_id"], {CONF_SKILL_ID: SKILL, CONF_AGENT_ID: AGENT, CONF_NOTIFY: "mobile_app_pixle"}
+    )
+    assert bad["errors"] == {CONF_NOTIFY: "unknown_phone"}
     await hass.config_entries.options.async_configure(
-        form["flow_id"], {CONF_SKILL_ID: SKILL, CONF_AGENT_ID: AGENT, CONF_NOTIFY: "mobile_app_pixel"}
+        form["flow_id"],
+        {CONF_SKILL_ID: SKILL, CONF_AGENT_ID: AGENT, CONF_NOTIFY: "notify.mobile_app_pixel"},
     )
     await hass.async_block_till_done()
     assert entry.data[CONF_NOTIFY] == "mobile_app_pixel"

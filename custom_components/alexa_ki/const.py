@@ -19,8 +19,10 @@ NOTIFY_TIMEOUT = 3.0
 # Harte Obergrenzen (Zeichen). Die Anweisung des Agenten zielt auf 250 bzw. 500.
 MAX_CHARS_SHORT = 350
 MAX_CHARS_DETAIL = 650
-# Längere Antworten nicht in der Sitzung mitschleppen (Alexa erlaubt 24 KB).
-MAX_CHARS_STORED = 3000
+# Obergrenze für die gespeicherte Antwort („weiter“, „schick mir das“).
+# Hält Sitzung und Push-Nachricht (FCM: ca. 4 KB) klein. Bei max. 600 Token
+# des Agenten wird sie praktisch nie erreicht.
+MAX_CHARS_STORED = 2000
 
 SLOT_QUESTION = "frage"
 INTENT_QUESTION = "FrageIntent"

@@ -101,6 +101,13 @@ def _reply(text: str | None, end: bool, attributes: dict[str, Any] | None = None
     )
 
 
+def _forget_answer(attrs: dict[str, Any]) -> dict[str, Any]:
+    """Nach einem Fehler: „weiter“ und „schick mir das“ nicht mit der alten Antwort."""
+    for key in ("rest", "last_question", "last_answer"):
+        attrs.pop(key, None)
+    return attrs
+
+
 class AlexaKiView(HomeAssistantView):
     """Nimmt Anfragen von Alexa entgegen. Echtheit wird über Amazons Signatur geprüft."""
 
@@ -227,15 +234,15 @@ class AlexaKiView(HomeAssistantView):
             )
         except TimeoutError:
             _LOGGER.warning("KI zu langsam (> %.1f s): %s", timeout, prompt)
-            return _reply(TEXT_ERROR, False, attrs)
+            return _reply(TEXT_ERROR, False, _forget_answer(attrs))
         elapsed = time.monotonic() - started
 
         answer = result.response.speech.get("plain", {}).get("speech", "")
         if result.response.response_type == IntentResponseType.ERROR or not answer:
             _LOGGER.warning("KI-Fehler: %s", answer)
-            return _reply(TEXT_ERROR, False, attrs)
+            return _reply(TEXT_ERROR, False, _forget_answer(attrs))
 
-        full = speech.clean(answer)[:MAX_CHARS_STORED]
+        full = speech.shorten(speech.clean(answer), MAX_CHARS_STORED)
         limit = MAX_CHARS_DETAIL if speech.wants_detail(question) else MAX_CHARS_SHORT
         text, attrs["rest"] = speech.take(full, limit)
         attrs["last_question"] = question

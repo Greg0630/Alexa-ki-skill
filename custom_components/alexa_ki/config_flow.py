@@ -51,10 +51,19 @@ def _schema(hass: HomeAssistant, defaults: dict[str, Any]) -> vol.Schema:
     )
 
 
-def _errors(user_input: dict[str, Any]) -> dict[str, str]:
+def _errors(hass: HomeAssistant, user_input: dict[str, Any]) -> dict[str, str]:
+    """Eingaben prüfen; Handy-Feld dabei bereinigen (ohne „notify.“)."""
+    errors: dict[str, str] = {}
     if not user_input[CONF_SKILL_ID].strip().startswith(SKILL_ID_PREFIX):
-        return {CONF_SKILL_ID: "invalid_skill_id"}
-    return {}
+        errors[CONF_SKILL_ID] = "invalid_skill_id"
+    phone = (user_input.get(CONF_NOTIFY) or "").strip().removeprefix("notify.")
+    if phone:
+        user_input[CONF_NOTIFY] = phone
+        if not hass.services.has_service("notify", phone):
+            errors[CONF_NOTIFY] = "unknown_phone"
+    else:
+        user_input.pop(CONF_NOTIFY, None)
+    return errors
 
 
 class AlexaKiConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -68,7 +77,7 @@ class AlexaKiConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             user_input[CONF_SKILL_ID] = user_input[CONF_SKILL_ID].strip()
-            errors = _errors(user_input)
+            errors = _errors(self.hass, user_input)
             if not errors:
                 return self.async_create_entry(title="Alexa KI", data=user_input)
         return self.async_show_form(
@@ -88,7 +97,7 @@ class AlexaKiOptionsFlow(OptionsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             user_input[CONF_SKILL_ID] = user_input[CONF_SKILL_ID].strip()
-            errors = _errors(user_input)
+            errors = _errors(self.hass, user_input)
             if not errors:
                 data = {**self.config_entry.data, **user_input}
                 if not user_input.get(CONF_NOTIFY):

@@ -103,7 +103,8 @@ def take(text: str, max_chars: int) -> tuple[str, str]:
     if len(text) <= max_chars:
         return text, ""
     cut = text[:max_chars]
-    ends = [m.end() for m in _SENTENCE_END.finditer(cut)]
+    # Satzende am vollen Text prüfen, damit „2.5“ an der Schnittgrenze nicht zählt.
+    ends = [m.end() for m in _SENTENCE_END.finditer(text) if m.end() <= max_chars]
     if ends and ends[-1] >= max_chars // 3:
         return cut[: ends[-1]].strip(), text[ends[-1] :].strip()
     # Kein Satzende in Reichweite: am letzten Wort kürzen.
