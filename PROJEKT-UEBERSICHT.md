@@ -34,7 +34,8 @@ ohne „Alexa“ an einen KI-Agenten in Home Assistant. Antworten kurz und vorle
 - Tests: siehe `CLAUDE.md` → Befehle. Integrationstests laufen mit HA 2026.2.3 aus
   `pytest-homeassistant-custom-component`; neuere HA-Quellen bei Bedarf auf GitHub prüfen.
 - Ende-zu-Ende: Alexa-Simulator über SMAPI (`/v2/skills/{id}/stages/development/simulations`).
-- Release: PR mergen → Marketplace lädt Branch main → HA-Neustart (nur nach Rückfrage).
+- Release: Version in `manifest.json` erhöhen → PR mergen → Workflow `release.yml` legt
+  Release `vX.Y.Z` an → HA zeigt Update im Marketplace → installieren → HA-Neustart (nur nach Rückfrage).
   Direkt nach dem Neustart ist der Agent kurz noch nicht geladen („Agent … not found“).
 
 ## Arbeitsweise in diesem Projekt

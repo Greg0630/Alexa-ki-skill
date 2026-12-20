@@ -38,7 +38,8 @@ und dem Skill-Paket `skill-package/`. Repo ist **öffentlich** (für den HA-Mark
 ## Befehle
 - Tests: `python -m pytest -q -o asyncio_mode=auto tests`
   (braucht `pytest-homeassistant-custom-component`).
-- Veröffentlichen: PR nach main mergen, dann im HA-Marketplace „Alexa KI“ neu
-  herunterladen (Branch main) und HA neu starten.
+- Veröffentlichen: Bei jeder Code-Änderung die Version in `manifest.json` erhöhen.
+  Nach dem Merge legt `.github/workflows/release.yml` das Release `vX.Y.Z` an;
+  HA zeigt es im Marketplace als Update. Danach HA neu starten (nur nach Rückfrage).
 - Skill-Sprachmodell ändern: `skill-package/interactionModels/custom/de-DE.json`
   per SMAPI hochladen und im Simulator prüfen.
